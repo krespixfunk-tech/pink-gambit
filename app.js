@@ -347,9 +347,15 @@ async function handleAuthRedirect(){
 }
 async function ensureProfile(){
   try{
-    await api('/rest/v1/profiles?on_conflict=user_id',{user_id:user.id,username:user.email.split('@')[0].slice(0,20),avatar:'q'},{Prefer:'resolution=merge-duplicates'});
     const rows=await api('/rest/v1/profiles?user_id=eq.'+user.id+'&select=username,avatar,elo');
-    if(rows&&rows[0]){profile={username:rows[0].username,avatar:rows[0].avatar,elo:rows[0].elo};save('profile',profile)}
+    if(rows&&rows[0]){
+      profile=Object.assign(profile||{},{username:rows[0].username,avatar:rows[0].avatar,elo:rows[0].elo});
+      save('profile',profile);
+      return;
+    }
+    await api('/rest/v1/profiles?on_conflict=user_id',{user_id:user.id,username:user.email.split('@')[0].slice(0,20),avatar:'q'},{Prefer:'resolution=merge-duplicates'});
+    const r2=await api('/rest/v1/profiles?user_id=eq.'+user.id+'&select=username,avatar,elo');
+    if(r2&&r2[0]){profile={username:r2[0].username,avatar:r2[0].avatar,elo:r2[0].elo};save('profile',profile)}
   }catch(e){}
 }
 async function refreshProfile(){
