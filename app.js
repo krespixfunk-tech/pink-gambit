@@ -42,6 +42,7 @@ en:{
   resignBtn:'Resign',sure:'Sure?',backToLobby:'Back to lobby',
   offerDraw:'Offer draw',drawOffered:'Draw offered…',oppDraws:'Your rival offers a draw',accept:'Accept',decline:'Decline',
   insufficient:'Insufficient material',agree:'Draw agreed',rematch:'Rematch',waitingRematch:'Waiting for rival…',reconnecting:'Reconnecting…',botThinking:'The bot is thinking…',
+  installIos:'Install on iPhone / iPad',installIosStep1:'In Safari, tap the Share icon (the square with the arrow up).',installIosStep2:'Choose “Add to Home Screen”.',close:'Close',
   needLogin:'Log in to play online and earn ELO.',
   setupSql:'Online play needs a database update. Open your Supabase project → SQL Editor → paste the latest supabase.sql → Run, then reload this page.'}
 },
@@ -85,6 +86,7 @@ es:{
   resignBtn:'Rendirse',sure:'¿Seguro?',backToLobby:'Volver al inicio',
   offerDraw:'Ofrecer tablas',drawOffered:'Tablas ofrecidas…',oppDraws:'Tu rival ofrece tablas',accept:'Aceptar',decline:'Rechazar',
   insufficient:'Material insuficiente',agree:'Tablas acordadas',rematch:'Revancha',waitingRematch:'Esperando al rival…',reconnecting:'Reconectando…',botThinking:'El bot está pensando…',
+  installIos:'Instalar en iPhone / iPad',installIosStep1:'En Safari, pulsa el icono Compartir (el cuadrado con la flecha hacia arriba).',installIosStep2:'Elige “Añadir a pantalla de inicio”.',close:'Cerrar',
   needLogin:'Inicia sesión para jugar online y ganar ELO.',
   setupSql:'Para jugar en línea hace falta actualizar la base de datos: abre Supabase → SQL Editor → pega el último supabase.sql → Run y recarga la página.'}
 },
@@ -128,6 +130,7 @@ fr:{
   resignBtn:'Abandonner',sure:'Sûr ?',backToLobby:'Retour à l’accueil',
   offerDraw:'Proposer la nulle',drawOffered:'Nulle proposée…',oppDraws:'L’adversaire propose la nulle',accept:'Accepter',decline:'Refuser',
   insufficient:'Matériel insuffisant',agree:'Nulle convenue',rematch:'Revanche',waitingRematch:'En attente du rival…',reconnecting:'Reconnexion…',botThinking:'Le bot réfléchit…',
+  installIos:'Installer sur iPhone / iPad',installIosStep1:'Dans Safari, touchez l’icône Partager (le carré avec la flèche vers le haut).',installIosStep2:'Choisis « Sur l’écran d’accueil ».',close:'Fermer',
   needLogin:'Connecte-toi pour jouer en ligne et gagner de l’ELO.',
   setupSql:'Pour jouer en ligne, mets d’abord à jour la base de données : ouvre Supabase → SQL Editor → colle le dernier supabase.sql → Run, puis recharge la page.'}
 },
@@ -171,6 +174,7 @@ ca:{
   resignBtn:'Rendir-se',sure:'Segur?',backToLobby:'Tornar a l’inici',
   offerDraw:'Oferir taules',drawOffered:'Taules ofertes…',oppDraws:'El teu rival ofereix taules',accept:'Acceptar',decline:'Rebutjar',
   insufficient:'Material insuficient',agree:'Taules acordades',rematch:'Revenja',waitingRematch:'Esperant el rival…',reconnecting:'Reconnectant…',botThinking:'El bot està pensant…',
+  installIos:'Instal·lar a iPhone / iPad',installIosStep1:'A Safari, toca la icona Compartir (el quadrat amb la fletxa cap amunt).',installIosStep2:'Tria “Afegeix a la pantalla d’inici”.',close:'Tancar',
   needLogin:'Inicia la sessió per jugar en línia i guanyar ELO.',
   setupSql:'Per jugar en línia cal actualitzar la base de dades: obre Supabase → SQL Editor → enganxa l’últim supabase.sql → Run i recarrega la pàgina.'}
 }};
@@ -421,17 +425,27 @@ function menuView(){
 let deferredPrompt=null;
 const isStandalone=()=>(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const pwaDone=()=>localStorage.getItem('pwa')==='1';
+const isIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function updateInstallBtn(){
   const b=document.getElementById('installbtn');if(!b)return;
-  b.style.display=(deferredPrompt&&!pwaDone()&&!isStandalone())?'':'none';
+  b.style.display=((deferredPrompt||isIos())&&!pwaDone()&&!isStandalone())?'':'none';
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;updateInstallBtn()});
 window.addEventListener('appinstalled',()=>{save('pwa',1);deferredPrompt=null;updateInstallBtn()});
 async function installClick(){
-  if(!deferredPrompt)return;
-  deferredPrompt.prompt();
-  try{const ch=await deferredPrompt.userChoice;if(ch&&ch.outcome==='accepted')save('pwa',1)}catch(e){}
-  deferredPrompt=null;updateInstallBtn();
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    try{const ch=await deferredPrompt.userChoice;if(ch&&ch.outcome==='accepted')save('pwa',1)}catch(e){}
+    deferredPrompt=null;updateInstallBtn();
+    return;
+  }
+  if(!isIos())return;
+  const old=document.querySelector('.iosmodal');if(old)old.remove();
+  const m=document.createElement('div');m.className='iosmodal';
+  m.innerHTML=`<div class="ioscard"><h3>${esc(t('installIos'))}</h3><ol><li>${esc(t('installIosStep1'))}</li><li>${esc(t('installIosStep2'))}</li></ol><button class="ghost sm" id="iosclose">${esc(t('close'))}</button></div>`;
+  m.onclick=e=>{if(e.target===m)m.remove()};
+  app.append(m);
+  document.getElementById('iosclose').onclick=()=>m.remove();
 }
 function pathView(id){
   G=null;
