@@ -41,7 +41,7 @@ en:{
   mate:'Checkmate',stale:'Stalemate',timeout:'Time out',resign:'Resignation',abandon:'left the game',
   resignBtn:'Resign',sure:'Sure?',backToLobby:'Back to lobby',
   offerDraw:'Offer draw',drawOffered:'Draw offered…',oppDraws:'Your rival offers a draw',accept:'Accept',decline:'Decline',
-  insufficient:'Insufficient material',agree:'Draw agreed',rematch:'Rematch',waitingRematch:'Waiting for rival…',reconnecting:'Reconnecting…',
+  insufficient:'Insufficient material',agree:'Draw agreed',rematch:'Rematch',waitingRematch:'Waiting for rival…',reconnecting:'Reconnecting…',botThinking:'The bot is thinking…',
   needLogin:'Log in to play online and earn ELO.',
   setupSql:'Online play needs a database update. Open your Supabase project → SQL Editor → paste the latest supabase.sql → Run, then reload this page.'}
 },
@@ -84,7 +84,7 @@ es:{
   mate:'Mate',stale:'Rey ahogado',timeout:'Tiempo agotado',resign:'Rendición',abandon:'se va',
   resignBtn:'Rendirse',sure:'¿Seguro?',backToLobby:'Volver al inicio',
   offerDraw:'Ofrecer tablas',drawOffered:'Tablas ofrecidas…',oppDraws:'Tu rival ofrece tablas',accept:'Aceptar',decline:'Rechazar',
-  insufficient:'Material insuficiente',agree:'Tablas acordadas',rematch:'Revancha',waitingRematch:'Esperando al rival…',reconnecting:'Reconectando…',
+  insufficient:'Material insuficiente',agree:'Tablas acordadas',rematch:'Revancha',waitingRematch:'Esperando al rival…',reconnecting:'Reconectando…',botThinking:'El bot está pensando…',
   needLogin:'Inicia sesión para jugar online y ganar ELO.',
   setupSql:'Para jugar en línea hace falta actualizar la base de datos: abre Supabase → SQL Editor → pega el último supabase.sql → Run y recarga la página.'}
 },
@@ -127,7 +127,7 @@ fr:{
   mate:'Mat',stale:'Pat',timeout:'Temps écoulé',resign:'Abandon',abandon:'a quitté la partie',abandon:'s’ha anat',
   resignBtn:'Abandonner',sure:'Sûr ?',backToLobby:'Retour à l’accueil',
   offerDraw:'Proposer la nulle',drawOffered:'Nulle proposée…',oppDraws:'L’adversaire propose la nulle',accept:'Accepter',decline:'Refuser',
-  insufficient:'Matériel insuffisant',agree:'Nulle convenue',rematch:'Revanche',waitingRematch:'En attente du rival…',reconnecting:'Reconnexion…',
+  insufficient:'Matériel insuffisant',agree:'Nulle convenue',rematch:'Revanche',waitingRematch:'En attente du rival…',reconnecting:'Reconnexion…',botThinking:'Le bot réfléchit…',
   needLogin:'Connecte-toi pour jouer en ligne et gagner de l’ELO.',
   setupSql:'Pour jouer en ligne, mets d’abord à jour la base de données : ouvre Supabase → SQL Editor → colle le dernier supabase.sql → Run, puis recharge la page.'}
 },
@@ -170,7 +170,7 @@ ca:{
   mate:'Mat',stale:'Rei ofegat',timeout:'Temps esgotat',resign:'Rendició',abandon:'s’ha anat',
   resignBtn:'Rendir-se',sure:'Segur?',backToLobby:'Tornar a l’inici',
   offerDraw:'Oferir taules',drawOffered:'Taules ofertes…',oppDraws:'El teu rival ofereix taules',accept:'Acceptar',decline:'Rebutjar',
-  insufficient:'Material insuficient',agree:'Taules acordades',rematch:'Revenja',waitingRematch:'Esperant el rival…',reconnecting:'Reconnectant…',
+  insufficient:'Material insuficient',agree:'Taules acordades',rematch:'Revenja',waitingRematch:'Esperant el rival…',reconnecting:'Reconnectant…',botThinking:'El bot està pensant…',
   needLogin:'Inicia la sessió per jugar en línia i guanyar ELO.',
   setupSql:'Per jugar en línia cal actualitzar la base de dades: obre Supabase → SQL Editor → enganxa l’últim supabase.sql → Run i recarrega la pàgina.'}
 }};
@@ -804,7 +804,7 @@ function scheduleBot(){
     const remain=Math.max(0,Math.round((OM.turn==='w'?OM.wm:OM.bm)-(Date.now()-(OM.lastMoveAt||Date.now()))));
     const res=await api('/rest/v1/rpc/bot_move',{m_id:OM.id,mv,remain_ms:remain}).catch(()=>null);
     if(res&&res.moves)applyMatchRow(res);
-  },600+Math.random()*900);
+  },3000+Math.random()*17000);
 }
 function botDrawDecision(){
   if(!OM||!OM.vsBot||!OM.drawOffer||OM.drawOffer===OM.myColor||OM.botDrawTried)return;
@@ -869,6 +869,7 @@ function applyMatchRow(m){
 }
 function applyMoves(str){
   if(!OM||!OM.b)return;
+  const inc=OM.applied>0||OM.movesStr!=null;
   const toks=(str||'').trim().split(/\s+/).filter(Boolean);
   while(OM.applied<toks.length){
     const mv=parseMove(toks[OM.applied]);
@@ -885,6 +886,13 @@ function applyMoves(str){
     OM.lastFrom=mv.from;OM.lastTo=mv.to;
     OM.whiteToMove=!OM.whiteToMove;
     OM.applied++;
+    if(inc){
+      OM.anim={f:algSq(mv.from),t:algSq(mv.to),p:mover};
+      if((mover==='K'||mover==='k')&&Math.abs(mv.to-mv.from)===2){
+        const rank=mover==='K'?0:112;
+        OM.anim.rk={p:mover==='K'?'R':'r',f:algSq(mv.to>mv.from?rank+7:rank),t:algSq(mv.to>mv.from?rank+5:rank+3)};
+      }
+    }
     moveSound(caps.length>0);
   }
   OM.movesStr=str;
@@ -961,10 +969,11 @@ async function playOnlineMove(mv){
   const res=await api('/rest/v1/rpc/play_move',{m_id:OM.id,mv,remain_ms:remain}).catch(()=>null);
   if(res&&res.moves)applyMatchRow(res);else pollTick();
 }
-function tryOnlineMove(from,to){
+function tryOnlineMove(from,to,dragged){
   const ms=legalMoves(OM.b,OM.myColor==='w').filter(m=>algSq(m.from)===from&&algSq(m.to)===to);
   if(!ms.length)return false;
   OSel.sel=null;refreshOnlineMarks();
+  if(dragged)OM.animSkip=from+to;
   if(ms.length>1&&ms[0].promo){showPromo(from,to);return true}
   playOnlineMove(alg(ms[0]));
   return true;
@@ -1012,7 +1021,7 @@ function tapOnline(s){
 function updateOnlineStatus(){
   if(!OM)return;
   const el=document.getElementById('ostat');
-  if(el)el.textContent=t(OM.turn===OM.myColor?'online.yourTurn':'online.theirTurn');
+  if(el)el.textContent=t(OM.vsBot&&OM.turn!==OM.myColor?'online.botThinking':OM.turn===OM.myColor?'online.yourTurn':'online.theirTurn');
   if(OM.drawOffer!==OM.drawnOffer&&document.getElementById('odrawarea'))renderDrawControls();
 }
 function renderDrawControls(){
@@ -1119,6 +1128,30 @@ function drawOnlineGame(){
   }
   OM.drawnMoves=OM.movesStr;OM.drawnTurn=OM.turn;OM.drawnOffer=OM.drawOffer;
   clockTick();
+  animateMove();
+}
+function slidePiece(boardEl,p,f,t){
+  const from=boardEl.querySelector('.sq[data-sq="'+f+'"]'),to=boardEl.querySelector('.sq[data-sq="'+t+'"]');
+  if(!from||!to)return;
+  const fr=from.getBoundingClientRect(),tr=to.getBoundingClientRect();
+  if(!fr.width||!tr.width)return;
+  const prev=to.style.backgroundImage;
+  to.style.backgroundImage='none';
+  const fl=document.createElement('div');
+  fl.className='moveanim';
+  fl.style.cssText=pieceCss(p)+`width:${tr.width}px;height:${tr.height}px;left:${fr.left}px;top:${fr.top}px;`;
+  document.body.append(fl);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.left=tr.left+'px';fl.style.top=tr.top+'px'}));
+  setTimeout(()=>{fl.remove();to.style.backgroundImage=prev},320);
+}
+function animateMove(){
+  if(!OM||!OM.anim)return;
+  const a=OM.anim;OM.anim=null;
+  if(OM.animSkip===a.f+a.t){OM.animSkip=null;return}
+  const board=document.getElementById('oboard');
+  if(!board)return;
+  slidePiece(board,a.p,a.f,a.t);
+  if(a.rk)slidePiece(board,a.rk.p,a.rk.f,a.rk.t);
 }
 function drawOnlineResult(){
   stopTimers(OM);
@@ -1224,7 +1257,7 @@ function onUpOnline(e){
   d.el.remove();d.hover&&d.hover.classList.remove('hover');
   if(!d.moved)return;
   const s=sqAt(e.clientX,e.clientY);
-  if(s&&s.dataset.sq!==d.from)tryOnlineMove(d.from,s.dataset.sq);
+  if(s&&s.dataset.sq!==d.from)tryOnlineMove(d.from,s.dataset.sq,true);
 }
 
 // ---------- init ----------
