@@ -443,7 +443,10 @@ async function installClick(){
   if(!isIos())return;
   const old=document.querySelector('.iosmodal');if(old)old.remove();
   const m=document.createElement('div');m.className='iosmodal';
-  m.innerHTML=`<div class="ioscard"><h3>${esc(t('online.installIos'))}</h3><ol><li>${esc(t('online.installIosStep1'))}</li><li>${esc(t('online.installIosStep2'))}</li></ol><button class="ghost sm" id="iosclose">${esc(t('online.close'))}</button></div>`;
+  m.innerHTML=`<div class="ioscard"><h3>${esc(t('online.installIos'))}</h3>
+  <div class="iosrow"><span class="iosic"><i class="iosarrow">↑</i></span><span>1. ${esc(t('online.installIosStep1'))}</span></div>
+  <div class="iosrow"><span class="iosic iosplus">+</span><span>2. ${esc(t('online.installIosStep2'))}</span></div>
+  <button class="ghost sm" id="iosclose">${esc(t('online.close'))}</button></div>`;
   m.onclick=e=>{if(e.target===m)m.remove()};
   app.append(m);
   document.getElementById('iosclose').onclick=()=>m.remove();

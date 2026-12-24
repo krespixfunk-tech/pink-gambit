@@ -134,7 +134,11 @@ button.sm{padding:8px 14px;border-radius:12px;font-size:.92rem}
 .moveanim{position:fixed;z-index:40;pointer-events:none;background-repeat:no-repeat;transition:left .26s cubic-bezier(.25,.9,.35,1),top .26s cubic-bezier(.25,.9,.35,1);will-change:left,top;filter:drop-shadow(0 5px 7px rgba(74,23,49,.35))}
 .iosmodal{position:fixed;inset:0;background:rgba(74,23,49,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadein .25s}
 .ioscard{background:#fff;border-radius:20px;padding:20px 22px;max-width:360px;text-align:left;box-shadow:0 14px 34px rgba(74,23,49,.35);animation:vsslide .35s cubic-bezier(.2,1.4,.4,1)}
-.ioscard h3{margin:0 0 10px;color:var(--deep)}
+.ioscard h3{margin:0 0 12px;color:var(--deep)}
+.iosrow{display:flex;align-items:center;gap:12px;margin:10px 0;text-align:left;line-height:1.4}
+.iosic{flex:none;width:40px;height:40px;border-radius:10px;border:2.5px solid var(--deep);display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:var(--deep);background:var(--blush)}
+.iosic .iosarrow{font-style:normal;font-size:1.3rem}
+.iosic.iosplus{font-size:1.6rem}
 .ioscard ol{margin:0 0 14px;padding-left:22px;line-height:1.5}
 .ioscard .ghost{margin-top:0;width:100%;text-align:center}
 .gameview{position:relative}
