@@ -41,7 +41,7 @@ en:{
   mate:'Checkmate',stale:'Stalemate',timeout:'Time out',resign:'Resignation',abandon:'left the game',
   resignBtn:'Resign',sure:'Sure?',backToLobby:'Back to lobby',
   offerDraw:'Offer draw',drawOffered:'Draw offered…',oppDraws:'Your rival offers a draw',accept:'Accept',decline:'Decline',
-  insufficient:'Insufficient material',agree:'Draw agreed',rematch:'Rematch',waitingRematch:'Waiting for rival…',reconnecting:'Reconnecting…',botThinking:'The bot is thinking…',
+  insufficient:'Insufficient material',agree:'Draw agreed',rematch:'Rematch',waitingRematch:'Waiting for rival…',reconnecting:'Reconnecting…',
   installIos:'Install on iPhone / iPad',installIosStep1:'In Safari, tap the Share icon (the square with the arrow up).',installIosStep2:'Choose “Add to Home Screen”.',close:'Close',
   needLogin:'Log in to play online and earn ELO.',
   setupSql:'Online play needs a database update. Open your Supabase project → SQL Editor → paste the latest supabase.sql → Run, then reload this page.'}
@@ -85,7 +85,7 @@ es:{
   mate:'Mate',stale:'Rey ahogado',timeout:'Tiempo agotado',resign:'Rendición',abandon:'se va',
   resignBtn:'Rendirse',sure:'¿Seguro?',backToLobby:'Volver al inicio',
   offerDraw:'Ofrecer tablas',drawOffered:'Tablas ofrecidas…',oppDraws:'Tu rival ofrece tablas',accept:'Aceptar',decline:'Rechazar',
-  insufficient:'Material insuficiente',agree:'Tablas acordadas',rematch:'Revancha',waitingRematch:'Esperando al rival…',reconnecting:'Reconectando…',botThinking:'El bot está pensando…',
+  insufficient:'Material insuficiente',agree:'Tablas acordadas',rematch:'Revancha',waitingRematch:'Esperando al rival…',reconnecting:'Reconectando…',
   installIos:'Instalar en iPhone / iPad',installIosStep1:'En Safari, pulsa el icono Compartir (el cuadrado con la flecha hacia arriba).',installIosStep2:'Elige “Añadir a pantalla de inicio”.',close:'Cerrar',
   needLogin:'Inicia sesión para jugar online y ganar ELO.',
   setupSql:'Para jugar en línea hace falta actualizar la base de datos: abre Supabase → SQL Editor → pega el último supabase.sql → Run y recarga la página.'}
@@ -129,7 +129,7 @@ fr:{
   mate:'Mat',stale:'Pat',timeout:'Temps écoulé',resign:'Abandon',abandon:'a quitté la partie',abandon:'s’ha anat',
   resignBtn:'Abandonner',sure:'Sûr ?',backToLobby:'Retour à l’accueil',
   offerDraw:'Proposer la nulle',drawOffered:'Nulle proposée…',oppDraws:'L’adversaire propose la nulle',accept:'Accepter',decline:'Refuser',
-  insufficient:'Matériel insuffisant',agree:'Nulle convenue',rematch:'Revanche',waitingRematch:'En attente du rival…',reconnecting:'Reconnexion…',botThinking:'Le bot réfléchit…',
+  insufficient:'Matériel insuffisant',agree:'Nulle convenue',rematch:'Revanche',waitingRematch:'En attente du rival…',reconnecting:'Reconnexion…',
   installIos:'Installer sur iPhone / iPad',installIosStep1:'Dans Safari, touchez l’icône Partager (le carré avec la flèche vers le haut).',installIosStep2:'Choisis « Sur l’écran d’accueil ».',close:'Fermer',
   needLogin:'Connecte-toi pour jouer en ligne et gagner de l’ELO.',
   setupSql:'Pour jouer en ligne, mets d’abord à jour la base de données : ouvre Supabase → SQL Editor → colle le dernier supabase.sql → Run, puis recharge la page.'}
@@ -173,7 +173,7 @@ ca:{
   mate:'Mat',stale:'Rei ofegat',timeout:'Temps esgotat',resign:'Rendició',abandon:'s’ha anat',
   resignBtn:'Rendir-se',sure:'Segur?',backToLobby:'Tornar a l’inici',
   offerDraw:'Oferir taules',drawOffered:'Taules ofertes…',oppDraws:'El teu rival ofereix taules',accept:'Acceptar',decline:'Rebutjar',
-  insufficient:'Material insuficient',agree:'Taules acordades',rematch:'Revenja',waitingRematch:'Esperant el rival…',reconnecting:'Reconnectant…',botThinking:'El bot està pensant…',
+  insufficient:'Material insuficient',agree:'Taules acordades',rematch:'Revenja',waitingRematch:'Esperant el rival…',reconnecting:'Reconnectant…',
   installIos:'Instal·lar a iPhone / iPad',installIosStep1:'A Safari, toca la icona Compartir (el quadrat amb la fletxa cap amunt).',installIosStep2:'Tria “Afegeix a la pantalla d’inici”.',close:'Tancar',
   needLogin:'Inicia la sessió per jugar en línia i guanyar ELO.',
   setupSql:'Per jugar en línia cal actualitzar la base de dades: obre Supabase → SQL Editor → enganxa l’últim supabase.sql → Run i recarrega la pàgina.'}
@@ -1037,7 +1037,7 @@ function tapOnline(s){
 function updateOnlineStatus(){
   if(!OM)return;
   const el=document.getElementById('ostat');
-  if(el)el.textContent=t(OM.vsBot&&OM.turn!==OM.myColor?'online.botThinking':OM.turn===OM.myColor?'online.yourTurn':'online.theirTurn');
+  if(el)el.textContent=t(OM.turn===OM.myColor?'online.yourTurn':'online.theirTurn');
   if(OM.drawOffer!==OM.drawnOffer&&document.getElementById('odrawarea'))renderDrawControls();
 }
 function renderDrawControls(){
@@ -1124,17 +1124,15 @@ function drawOnlineGame(){
   app.innerHTML=`<div class="gameview">
   <div class="owrap">
   ${gameLayoutHtml(OM.wm,OM.bm)}
-  <div class="status" id="ostat">${esc(OM.vsBot&&OM.turn!==OM.myColor?t('online.botThinking'):OM.turn===OM.myColor?t('online.yourTurn'):t('online.theirTurn'))}</div>
+  <div class="status" id="ostat">${esc(OM.turn===OM.myColor?t('online.yourTurn'):t('online.theirTurn'))}</div>
   <div class="reconn" id="oreconn" style="display:none">${esc(t('online.reconnecting'))}</div>
   <div id="odrawarea"></div>
-  <button class="gamex" id="ogamex">✕</button>
   </div></div>`;
   const el=document.getElementById('oboard');
   fillSquares(el,OM.b,OM.myColor==='b',true);
   refreshOnlineMarks();
   el.addEventListener('pointerdown',onDownOnline);
   renderDrawControls();
-  document.getElementById('ogamex').onclick=ev=>armExit(ev.target);
   if(!OM.vsShown){
     OM.vsShown=true;
     const sp=document.createElement('div');sp.className='vssplash';
@@ -1244,17 +1242,6 @@ function armResign(btn){
   if(OM._arm){clearTimeout(OM._arm);OM._arm=null;resignMatch();return}
   btn.textContent=t('online.sure');btn.classList.add('armed');
   OM._arm=setTimeout(()=>{OM._arm=null;if(btn.isConnected){btn.textContent=t('online.resignBtn');btn.classList.remove('armed')}},2500);
-}
-function armExit(btn){
-  if(!OM||OM.status!=='active')return;
-  if(OM._xarm){clearTimeout(OM._xarm);OM._xarm=null;exitToLobby();return}
-  btn.textContent=t('online.sure');btn.classList.add('armed');
-  OM._xarm=setTimeout(()=>{OM._xarm=null;if(btn.isConnected){btn.textContent='✕';btn.classList.remove('armed')}},2500);
-}
-async function exitToLobby(){
-  if(OM&&OM.status==='active')await api('/rest/v1/rpc/resign_match',{m_id:OM.id}).catch(()=>{});
-  stopTimers(OM);OM=null;OSel.sel=null;document.body.classList.remove('ingame');
-  onlineView();
 }
 async function resignMatch(){
   if(!OM||OM.status!=='active')return;

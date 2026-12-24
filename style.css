@@ -141,8 +141,6 @@ body.ingame main{padding:10px 12px 12px}
 .gameview .status{margin:6px 0 0;min-height:22px;font-size:.98rem}
 .gameview .ogamebtns{margin-top:8px}
 .gameview .ogamebtns button{padding:8px 14px}
-.gamex{position:absolute;top:-2px;right:0;width:34px;height:34px;border-radius:12px;padding:0;font-size:1.05rem;line-height:1;background:var(--blush);box-shadow:0 3px 0 #efb5cd;color:var(--deep)}
-.gamex.armed{background:#d64560;box-shadow:0 3px 0 #801515;color:#fff}
 .elobadge{transition:transform .3s}
 .elobadge.pulse{animation:elopulse .9s .9s}
 .elobadge.up.pulse{box-shadow:0 0 0 3px #ffd9e8,0 0 18px #ffb62e66}
