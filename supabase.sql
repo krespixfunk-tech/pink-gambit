@@ -89,11 +89,14 @@ declare m record; ew int; eb int; expw double precision; dw double precision; nw
 begin
   for m in
     select * from public.matches
-    where status='active' and bot_uid is null
+    where status='active'
       and least(coalesce(w_seen, now()), coalesce(b_seen, now())) < now() - interval '12 seconds'
     for update skip locked
   loop
-    wc := case when coalesce(m.w_seen, now()) <= coalesce(m.b_seen, now()) then 'b' else 'w' end;
+    wc := case
+      when m.bot_uid is not null then (case when m.bot_uid=m.white_uid then 'w' else 'b' end)
+      else (case when coalesce(m.w_seen, now()) <= coalesce(m.b_seen, now()) then 'b' else 'w' end)
+    end;
     select elo into ew from public.profiles where user_id=m.white_uid;
     select elo into eb from public.profiles where user_id=m.black_uid;
     ew := coalesce(ew,800); eb := coalesce(eb,800);
