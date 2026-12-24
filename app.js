@@ -402,6 +402,7 @@ function buildNav(){
 function navUpdate(){for(const id of NAVIDS)document.getElementById('tab-'+id).classList.toggle('active',tab===id)}
 function add(tag,html,parent,click){const e=document.createElement(tag);e.innerHTML=html;e.onclick=click||null;parent.append(e);return e}
 function render(){
+  document.body.classList.toggle('ingame',tab==='online'&&!!(OM&&(OM.status==='active'||OM.status==='finished')));
   navUpdate();
   if(tab==='leader')return leaderView();
   if(tab==='online')return onlineView();
@@ -700,6 +701,7 @@ const sndCheck=()=>{beep(740,.09,'square',.09,0);beep(930,.1,'square',.09,.09)};
 const sndEnd=()=>{beep(620,.15,'triangle',.14,0);beep(830,.16,'triangle',.14,.13);beep(1050,.3,'triangle',.14,.27)};
 const fmtClock=ms=>{ms=Math.max(0,ms|0);if(ms<10000){const t=(ms/1000).toFixed(1);return '0:0'+t}const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function onlineView(){
+  document.body.classList.remove('ingame');
   if(!user){
     app.innerHTML=`<h1>${esc(t('nav.online'))}</h1><p class="muted">${esc(t('online.needLogin'))}</p>`;
     add('button',esc(t('logIn')),app,login);
@@ -1118,18 +1120,21 @@ function drawOnlineGame(){
     return;
   }
   if(OM.status==='finished')return drawOnlineResult();
-  app.innerHTML=`<h1 class="online-h">${esc(t('nav.online'))}</h1>
+  document.body.classList.add('ingame');
+  app.innerHTML=`<div class="gameview">
   <div class="owrap">
   ${gameLayoutHtml(OM.wm,OM.bm)}
-  <div class="status" id="ostat">${esc(OM.turn===OM.myColor?t('online.yourTurn'):t('online.theirTurn'))}</div>
+  <div class="status" id="ostat">${esc(OM.vsBot&&OM.turn!==OM.myColor?t('online.botThinking'):OM.turn===OM.myColor?t('online.yourTurn'):t('online.theirTurn'))}</div>
   <div class="reconn" id="oreconn" style="display:none">${esc(t('online.reconnecting'))}</div>
   <div id="odrawarea"></div>
-  </div>`;
+  <button class="gamex" id="ogamex">✕</button>
+  </div></div>`;
   const el=document.getElementById('oboard');
   fillSquares(el,OM.b,OM.myColor==='b',true);
   refreshOnlineMarks();
   el.addEventListener('pointerdown',onDownOnline);
   renderDrawControls();
+  document.getElementById('ogamex').onclick=ev=>armExit(ev.target);
   if(!OM.vsShown){
     OM.vsShown=true;
     const sp=document.createElement('div');sp.className='vssplash';
@@ -1169,27 +1174,45 @@ function animateMove(){
 }
 function drawOnlineResult(){
   stopTimers(OM);
+  document.body.classList.add('ingame');
   const m=OM.resultRow||{},my=OM.myColor,winner=m.winner;
   const res=winner==='d'?'draw':winner===my?'win':'lose';
   const emoji=m.reason==='timeout'?'⏰':res==='draw'?'🤝':res==='win'?'🏆':'😢';
   const newElo=(my==='w'?m.elo_w:m.elo_b)??OM.preElo;
   const delta=newElo-OM.preElo;
-  app.innerHTML=`<h1 class="online-h">${esc(t('nav.online'))}</h1>
+  app.innerHTML=`<div class="gameview">
   <div class="owrap">
   ${gameLayoutHtml(m.wmillis??0,m.bmillis??0)}
   <div class="oresult"><div class="oemoji">${emoji}</div><div class="otxt">${esc(t('online.'+res))}</div><div class="oreason">${esc(t('online.'+(m.reason||'mate')))}</div></div>
   </div>
-  <div class="elobadge">${esc(t('online.elo'))}: ${OM.preElo} → <b>${newElo}</b> <span class="${delta>=0?'good-d':'bad-d'}">(${delta>=0?'+':''}${delta})</span></div>
-  <div class="ogamebtns"><button id="orematch"${OM.rematchAsked?' disabled':''}>${esc(OM.rematchAsked?t('online.waitingRematch'):t('online.rematch'))}</button><button id="olobby" class="ghost sm">${esc(t('online.backToLobby'))}</button></div>`;
+  <div class="elobadge" id="elobox">${esc(t('online.elo'))}: <span id="eloold">${OM.preElo}</span> → <b id="elonew">${OM.preElo}</b> <span id="elod"></span></div>
+  <div class="ogamebtns"><button id="orematch"${OM.rematchAsked?' disabled':''}>${esc(OM.rematchAsked?t('online.waitingRematch'):t('online.rematch'))}</button><button id="olobby" class="ghost sm">${esc(t('online.backToLobby'))}</button></div></div>`;
   fillSquares(document.getElementById('oboard'),OM.b,OM.myColor==='b',false);
   const ob=document.getElementById('oboard');
   if(ob)ob.classList.add('ended');
+  animateElo(newElo,delta);
   const rb=document.getElementById('orematch');
   if(rb)rb.onclick=requestRematch;
   const lb=document.getElementById('olobby');
-  if(lb)lb.onclick=()=>{stopTimers(OM);OM=null;OSel.sel=null;onlineView()};
+  if(lb)lb.onclick=()=>{stopTimers(OM);OM=null;OSel.sel=null;document.body.classList.remove('ingame');onlineView()};
   if(!OM.rpoll)OM.rpoll=setInterval(rematchPoll,2500);
   refreshProfile();
+}
+function animateElo(newElo,delta){
+  const elonew=document.getElementById('elonew'),elod=document.getElementById('elod');
+  if(!elonew)return;
+  if(!delta){elod.textContent='±0';elod.className='elod muted';return}
+  elod.textContent=(delta>=0?'+':'−')+Math.abs(delta);
+  elod.className='elod '+(delta>=0?'good-d':'bad-d');
+  document.getElementById('elobox').classList.add('pulse',delta>=0?'up':'down');
+  const from=OM.preElo,t0=performance.now(),dur=1150;
+  const step=n=>{
+    const k=Math.min(1,(n-t0)/dur);
+    elonew.textContent=Math.round(from+(newElo-from)*(1-Math.pow(1-k,3)));
+    if(k<1)requestAnimationFrame(step);
+    else elonew.className=delta>=0?'good-d':'bad-d';
+  };
+  setTimeout(()=>requestAnimationFrame(step),650);
 }
 async function rematchPoll(){
   if(!OM||OM.status!=='finished'||!OM.id)return;
@@ -1221,6 +1244,17 @@ function armResign(btn){
   if(OM._arm){clearTimeout(OM._arm);OM._arm=null;resignMatch();return}
   btn.textContent=t('online.sure');btn.classList.add('armed');
   OM._arm=setTimeout(()=>{OM._arm=null;if(btn.isConnected){btn.textContent=t('online.resignBtn');btn.classList.remove('armed')}},2500);
+}
+function armExit(btn){
+  if(!OM||OM.status!=='active')return;
+  if(OM._xarm){clearTimeout(OM._xarm);OM._xarm=null;exitToLobby();return}
+  btn.textContent=t('online.sure');btn.classList.add('armed');
+  OM._xarm=setTimeout(()=>{OM._xarm=null;if(btn.isConnected){btn.textContent='✕';btn.classList.remove('armed')}},2500);
+}
+async function exitToLobby(){
+  if(OM&&OM.status==='active')await api('/rest/v1/rpc/resign_match',{m_id:OM.id}).catch(()=>{});
+  stopTimers(OM);OM=null;OSel.sel=null;document.body.classList.remove('ingame');
+  onlineView();
 }
 async function resignMatch(){
   if(!OM||OM.status!=='active')return;

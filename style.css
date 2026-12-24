@@ -131,3 +131,22 @@ button.sm{padding:8px 14px;border-radius:12px;font-size:.92rem}
 .ioscard h3{margin:0 0 10px;color:var(--deep)}
 .ioscard ol{margin:0 0 14px;padding-left:22px;line-height:1.5}
 .ioscard .ghost{margin-top:0;width:100%;text-align:center}
+.gameview{position:relative}
+body.ingame #nav{display:none}
+body.ingame main{padding:10px 12px 12px}
+.gameview .board{width:min(100%,calc(100dvh - 320px));margin:0 auto}
+.gameview .obar{padding:5px 4px;margin-top:4px}
+.gameview .obar b{font-size:1.15rem}
+.gameview .caps{margin:4px 2px 1px}
+.gameview .status{margin:6px 0 0;min-height:22px;font-size:.98rem}
+.gameview .ogamebtns{margin-top:8px}
+.gameview .ogamebtns button{padding:8px 14px}
+.gamex{position:absolute;top:-2px;right:0;width:34px;height:34px;border-radius:12px;padding:0;font-size:1.05rem;line-height:1;background:var(--blush);box-shadow:0 3px 0 #efb5cd;color:var(--deep)}
+.gamex.armed{background:#d64560;box-shadow:0 3px 0 #801515;color:#fff}
+.elobadge{transition:transform .3s}
+.elobadge.pulse{animation:elopulse .9s .9s}
+.elobadge.up.pulse{box-shadow:0 0 0 3px #ffd9e8,0 0 18px #ffb62e66}
+.elobadge.down.pulse{box-shadow:0 0 0 3px #ffecec}
+.elod{display:inline-block;font-weight:800;font-size:1.2rem;margin-left:8px;animation:elodrop 1s .85s backwards}
+@keyframes elodrop{0%{transform:translateY(16px) scale(.5);opacity:0}55%{transform:translateY(-6px) scale(1.3)}100%{transform:none}}
+@keyframes elopulse{0%,100%{transform:scale(1)}40%{transform:scale(1.09)}}
