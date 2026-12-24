@@ -977,7 +977,7 @@ function clockTick(){
   const barW=cw&&cw.closest('.obar'),barB=cb&&cb.closest('.obar');
   if(barW)barW.classList.toggle('on',OM.turn==='w');
   if(barB)barB.classList.toggle('on',OM.turn==='b');
-  if(OM.turn!==OM.myColor&&(OM.turn==='w'?w:b)<=0&&Date.now()-(OM.lastClaim||0)>3000){OM.lastClaim=Date.now();claimTimeout()}
+  if((OM.turn==='w'?w:b)<=0&&Date.now()-(OM.lastClaim||0)>3000){OM.lastClaim=Date.now();claimTimeout()}
 }
 async function claimTimeout(){
   if(!OM||OM.claiming)return;
@@ -1084,7 +1084,6 @@ function toggleOptionsMenu(){
     e.stopPropagation();
     if(rb._arm){m.remove();resignMatch();return}
     rb._arm=true;rb.textContent=t('online.sure');rb.classList.add('armed');
-    setTimeout(()=>{if(rb.isConnected){rb._arm=false;rb.textContent=t('online.resignBtn');rb.classList.remove('armed')}},2500);
   };
   setTimeout(()=>document.addEventListener('click',closeOptionsMenuOutside),0);
 }
@@ -1226,7 +1225,8 @@ function animateElo(newElo,delta){
   elod.textContent=(delta>=0?'+':'−')+Math.abs(delta);
   elod.className='elod '+(delta>=0?'good-d':'bad-d');
   document.getElementById('elobox').classList.add('pulse',delta>=0?'up':'down');
-  const from=OM.preElo,t0=performance.now(),dur=1150;
+  const now=()=>(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  const from=OM.preElo,t0=now(),dur=1150;
   const step=n=>{
     const k=Math.min(1,(n-t0)/dur);
     elonew.textContent=Math.round(from+(newElo-from)*(1-Math.pow(1-k,3)));
