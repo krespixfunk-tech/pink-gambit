@@ -76,11 +76,17 @@ input,select{display:block;width:100%;margin:0 0 6px;padding:12px;font:inherit;b
 .spinner{width:44px;height:44px;margin:18px auto;border:5px solid var(--soft);border-top-color:var(--pink);border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .online-h{margin:14px 0 8px}
-.obar{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-weight:600;margin-top:6px}
+.obar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;font-weight:600;margin:4px 0;background:rgba(255,217,232,.5);border-radius:14px}
 .obar .op{display:flex;align-items:center;gap:8px;min-width:0}
 .obar .op span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .obar b.low{color:#d64560;animation:clockpulse 1s infinite}
 .obar b{display:inline-block;font-variant-numeric:tabular-nums;font-size:1.25rem}
+#myop{cursor:pointer;border-radius:12px}
+#myop:active{background:var(--soft)}
+.omenu{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(74,23,49,.3);padding:10px;display:flex;gap:8px;z-index:45;animation:vsslide .25s cubic-bezier(.2,1.4,.4,1)}
+.omenu .ghost{margin-top:0}
+.odrw{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:8px;justify-content:center;align-items:center;background:#fff;border:2px solid var(--pink);color:var(--deep);border-radius:999px;padding:5px 8px 5px 14px;font-weight:600;font-size:.9rem;z-index:6;box-shadow:0 4px 10px rgba(168,29,92,.25);animation:fadein .25s}
+.odrw button{padding:5px 12px;border-radius:999px}
 @keyframes clockpulse{50%{transform:scale(1.18);text-shadow:0 0 8px #d6456088}}
 .owrap{position:relative}
 .oresult{position:absolute;inset:-5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(255,243,248,.88);border-radius:8px;z-index:3;animation:fadein .35s}
@@ -106,7 +112,7 @@ input,select{display:block;width:100%;margin:0 0 6px;padding:12px;font:inherit;b
 .crd.fl{bottom:1px;right:3px}
 .md{color:#1d9e57;font-weight:700;font-size:1.05rem;margin-right:6px}
 .oclock{display:inline-flex;align-items:center}
-.obar.on{background:var(--blush);border-radius:14px;padding:8px 8px;transition:background .3s}
+.obar.on{background:var(--blush);box-shadow:inset 0 0 0 2px #f7b3cf;transition:background .3s}
 .ogamebtns{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .ogamebtns button{padding:10px 18px;border-radius:14px;min-width:130px}
 .ogamebtns .ghost{margin-top:0}
@@ -134,11 +140,11 @@ button.sm{padding:8px 14px;border-radius:12px;font-size:.92rem}
 .gameview{position:relative}
 body.ingame #nav{display:none}
 body.ingame main{padding:10px 12px 12px}
-.gameview .board{width:min(100%,calc(100dvh - 320px));margin:0 auto}
-.gameview .obar{padding:5px 4px;margin-top:4px}
+.gameview .board{width:min(100%,calc(100dvh - 215px));margin:0 auto}
+.gameview.result .board{width:min(100%,calc(100dvh - 300px));margin:0 auto}
+.gameview .obar{padding:5px 8px;margin:4px 0}
 .gameview .obar b{font-size:1.15rem}
 .gameview .caps{margin:4px 2px 1px}
-.gameview .status{margin:6px 0 0;min-height:22px;font-size:.98rem}
 .gameview .ogamebtns{margin-top:8px}
 .gameview .ogamebtns button{padding:8px 14px}
 .elobadge{transition:transform .3s}

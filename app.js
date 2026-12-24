@@ -837,7 +837,7 @@ function botDrawDecision(){
     const botDown=matScore(OM.b,OM.myColor!=='w');
     const res=await api('/rest/v1/rpc/answer_draw',{m_id:OM.id,accept:botDown<=-3}).catch(()=>null);
     if(res&&res.status==='finished')applyFinished(res);
-    else if(res&&!res.error){OM.drawOffer=res.draw_offer||null;OM.drawnOffer=OM.drawOffer;renderDrawControls()}
+    else if(res&&!res.error){OM.drawOffer=res.draw_offer||null;OM.drawnOffer=OM.drawOffer;refreshDrawBanner()}
   },900);
 }
 function startPoll(){stopTimers(OM);OM.poll=setInterval(pollTick,1500);pollTick()}
@@ -1042,29 +1042,25 @@ function tapOnline(s){
 }
 function updateOnlineStatus(){
   if(!OM)return;
-  const el=document.getElementById('ostat');
-  if(el)el.textContent=t(OM.turn===OM.myColor?'online.yourTurn':'online.theirTurn');
-  if(OM.drawOffer!==OM.drawnOffer&&document.getElementById('odrawarea'))renderDrawControls();
+  if(OM.drawOffer!==OM.drawnOffer){OM.drawnOffer=OM.drawOffer;refreshDrawBanner()}
 }
-function renderDrawControls(){
-  const el=document.getElementById('odrawarea');
-  if(!el||!OM||OM.status!=='active'){if(el)el.innerHTML='';return}
-  const o=OM.drawOffer,mine=o===OM.myColor,opp=!!o&&o!==OM.myColor;
-  if(opp){
-    el.innerHTML=`<div class="odrw"><span>${esc(t('online.oppDraws'))}</span><button id="oyes">${esc(t('online.accept'))}</button><button id="ono" class="ghost sm">${esc(t('online.decline'))}</button></div>`;
-    document.getElementById('oyes').onclick=()=>answerDraw(true);
-    document.getElementById('ono').onclick=()=>answerDraw(false);
-  }else{
-    el.innerHTML=`<div class="ogamebtns"><button id="odraw" class="ghost sm"${mine?' disabled':''}>${esc(mine?t('online.drawOffered'):t('online.offerDraw'))}</button><button id="ores" class="ghost sm">${esc(t('online.resignBtn'))}</button></div>`;
-    document.getElementById('odraw').onclick=offerDraw;
-    document.getElementById('ores').onclick=ev=>armResign(ev.target);
-  }
+function refreshDrawBanner(){
+  const old=document.querySelector('.odrw');
+  if(old)old.remove();
+  if(!OM||OM.status!=='active')return;
+  const o=OM.drawOffer;
+  if(!o||o===OM.myColor)return;
+  const b=document.createElement('div');b.className='odrw';
+  b.innerHTML=`<span>${esc(t('online.oppDraws'))}</span><button id="oyes">${esc(t('online.accept'))}</button><button id="ono" class="ghost sm">${esc(t('online.decline'))}</button>`;
+  (document.querySelector('.gameview')||app).append(b);
+  document.getElementById('oyes').onclick=()=>answerDraw(true);
+  document.getElementById('ono').onclick=()=>answerDraw(false);
 }
 async function offerDraw(){
   if(!OM||OM.status!=='active')return;
   try{
     const row=await api('/rest/v1/rpc/offer_draw',{m_id:OM.id});
-    if(row&&row.draw_offer){OM.drawOffer=row.draw_offer;OM.drawnOffer=OM.drawOffer;renderDrawControls()}
+    if(row&&row.draw_offer){OM.drawOffer=row.draw_offer;OM.drawnOffer=OM.drawOffer;refreshDrawBanner()}
   }catch(e){}
 }
 async function answerDraw(acc){
@@ -1072,8 +1068,30 @@ async function answerDraw(acc){
   try{
     const row=await api('/rest/v1/rpc/answer_draw',{m_id:OM.id,accept:acc});
     if(row&&row.status==='finished')applyFinished(row);
-    else if(row&&!row.error){OM.drawOffer=row.draw_offer||null;OM.drawnOffer=OM.drawOffer;renderDrawControls()}
+    else if(row&&!row.error){OM.drawOffer=row.draw_offer||null;OM.drawnOffer=OM.drawOffer}
   }catch(e){}
+}
+function toggleOptionsMenu(){
+  const old=document.querySelector('.omenu');
+  if(old){old.remove();return}
+  if(!OM||OM.status!=='active')return;
+  const m=document.createElement('div');m.className='omenu';
+  m.innerHTML=`<button id="mtdraw" class="ghost sm">${esc(t('online.offerDraw'))}</button><button id="mtres" class="ghost sm">${esc(t('online.resignBtn'))}</button>`;
+  (document.querySelector('.gameview')||app).append(m);
+  document.getElementById('mtdraw').onclick=e=>{e.stopPropagation();m.remove();offerDraw()};
+  const rb=document.getElementById('mtres');
+  rb.onclick=e=>{
+    e.stopPropagation();
+    if(rb._arm){m.remove();resignMatch();return}
+    rb._arm=true;rb.textContent=t('online.sure');rb.classList.add('armed');
+    setTimeout(()=>{if(rb.isConnected){rb._arm=false;rb.textContent=t('online.resignBtn');rb.classList.remove('armed')}},2500);
+  };
+  setTimeout(()=>document.addEventListener('click',closeOptionsMenuOutside),0);
+}
+function closeOptionsMenuOutside(e){
+  const m=document.querySelector('.omenu');
+  if(m&&!m.contains(e.target))m.remove();
+  document.removeEventListener('click',closeOptionsMenuOutside);
 }
 function fillSquares(el,b,flip,interactive){
   for(let i=0;i<8;i++){
@@ -1109,7 +1127,7 @@ function gameLayoutHtml(wMs,bMs){
   const topCaps=flip?OM.captW:OM.captB,botCaps=flip?OM.captB:OM.captW;
   const strip=l=>`<div class="caps">${(l||[]).map(p=>`<span class="cp" style="${pieceCss(p)}"></span>`).join('')}</div>`;
   const oppSpan=`<span class="op">${OM.opp?avatarHtml(OM.opp.avatar,'lav'):'<span class="lav emav">…</span>'}<span id="oname">${OM.opp?esc(OM.opp.username):'…'}</span><small class="muted">${OM.opp?' · '+esc(oppSide)+' · '+(OM.opp.elo||800):''}</small></span>`;
-  const meSpan=`<span class="op">${avatarHtml((profile&&profile.avatar)||'q','lav')}<span>${esc((profile&&profile.username)||'')}</span><small class="muted"> · ${esc(t('online.'+(flip?'black':'white')))} · ${(profile&&profile.elo)||800}</small></span>`;
+  const meSpan=`<span class="op" id="myop" role="button">${avatarHtml((profile&&profile.avatar)||'q','lav')}<span>${esc((profile&&profile.username)||'')}</span><small class="muted"> · ${esc(t('online.'+(flip?'black':'white')))} · ${(profile&&profile.elo)||800}</small></span>`;
   return `<div class="obar">${oppSpan}<span class="oclock">${mdFor(oppColor)}<b id="${oppClock}">${fmtClock(oppMs)}</b></span></div>
   ${strip(topCaps)}
   <div class="board" id="oboard"></div>
@@ -1130,15 +1148,14 @@ function drawOnlineGame(){
   app.innerHTML=`<div class="gameview">
   <div class="owrap">
   ${gameLayoutHtml(OM.wm,OM.bm)}
-  <div class="status" id="ostat">${esc(OM.turn===OM.myColor?t('online.yourTurn'):t('online.theirTurn'))}</div>
   <div class="reconn" id="oreconn" style="display:none">${esc(t('online.reconnecting'))}</div>
-  <div id="odrawarea"></div>
   </div></div>`;
   const el=document.getElementById('oboard');
   fillSquares(el,OM.b,OM.myColor==='b',true);
   refreshOnlineMarks();
   el.addEventListener('pointerdown',onDownOnline);
-  renderDrawControls();
+  const mn=document.getElementById('myop');
+  if(mn)mn.onclick=e=>{e.stopPropagation();toggleOptionsMenu()};
   if(!OM.vsShown){
     OM.vsShown=true;
     const sp=document.createElement('div');sp.className='vssplash';
@@ -1184,7 +1201,7 @@ function drawOnlineResult(){
   const emoji=m.reason==='timeout'?'⏰':res==='draw'?'🤝':res==='win'?'🏆':'😢';
   const newElo=(my==='w'?m.elo_w:m.elo_b)??OM.preElo;
   const delta=newElo-OM.preElo;
-  app.innerHTML=`<div class="gameview">
+  app.innerHTML=`<div class="gameview result">
   <div class="owrap">
   ${gameLayoutHtml(m.wmillis??0,m.bmillis??0)}
   <div class="oresult"><div class="oemoji">${emoji}</div><div class="otxt">${esc(t('online.'+res))}</div><div class="oreason">${esc(t('online.'+(m.reason||'mate')))}</div></div>
