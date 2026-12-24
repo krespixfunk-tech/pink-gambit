@@ -820,7 +820,13 @@ function scheduleBot(){
     const remain=Math.max(0,Math.round((OM.turn==='w'?OM.wm:OM.bm)-(Date.now()-(OM.lastMoveAt||Date.now()))));
     const res=await api('/rest/v1/rpc/bot_move',{m_id:OM.id,mv,remain_ms:remain}).catch(()=>null);
     if(res&&res.moves)applyMatchRow(res);
-  },3000+Math.random()*17000);
+  },botDelay());
+}
+function botDelay(){
+  const remain=Math.max(0,(OM.turn==='w'?OM.wm:OM.bm)-(Date.now()-(OM.lastMoveAt||Date.now())));
+  const mins=remain/60000;
+  const factor=1+Math.floor(Math.random()*3);
+  return Math.min(60000,Math.max(1000,Math.round(factor*mins*1000)));
 }
 function botDrawDecision(){
   if(!OM||!OM.vsBot||!OM.drawOffer||OM.drawOffer===OM.myColor||OM.botDrawTried)return;
